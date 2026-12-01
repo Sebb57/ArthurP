@@ -9,6 +9,8 @@
 #include "protocol/UCI.hpp"
 #include "engine/Engine.hpp"
 #include "engine/Types.hpp"
+#include "engine/search/SearchTypes.hpp"
+#include "protocol/AProtocol.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
@@ -91,15 +93,15 @@ std::optional<engine::Move> parseUciMove(std::string_view text, const engine::En
 
 protocol::UCI::UCI()
 {
-    protocolMap["debug"] = bindMember<UCI, &UCI::debug>(this);
-    protocolMap["setoption"] = bindMember<UCI, &UCI::setoption>(this);
-    protocolMap["ucinewgame"] = bindMember<UCI, &UCI::ucinewgame>(this);
-    protocolMap["position"] = bindMember<UCI, &UCI::position>(this);
-    protocolMap["go"] = bindMember<UCI, &UCI::go>(this);
-    protocolMap["stop"] = bindMember<UCI, &UCI::stop>(this);
-    protocolMap["quit"] = bindMember<UCI, &UCI::quit>(this);
+    this->registerCommand("debug", bindMember<UCI, &UCI::debug>(this));
+    this->registerCommand("setoption", &UCI::setoption);
+    this->registerCommand("ucinewgame", bindMember<UCI, &UCI::ucinewgame>(this));
+    this->registerCommand("position", bindMember<UCI, &UCI::position>(this));
+    this->registerCommand("go", bindMember<UCI, &UCI::go>(this));
+    this->registerCommand("stop", bindMember<UCI, &UCI::stop>(this));
+    this->registerCommand("quit", bindMember<UCI, &UCI::quit>(this));
 
-    protocolMap["isready"] = [](std::string&) { send("readyok"); };
+    this->registerCommand("isready", [](std::string&) { send("readyok"); });
 
     send("id name ArthurP");
     send("id author Sébastien Doussang");
@@ -108,7 +110,7 @@ protocol::UCI::UCI()
 
 protocol::UCI::~UCI()
 {
-    this->engine.stop();
+    this->getEngine().stop();
     this->waitForSearch();
 }
 
@@ -120,10 +122,7 @@ void protocol::UCI::waitForSearch()
 
 void protocol::UCI::debug(std::string& arg)
 {
-    if (arg == "on")
-        this->debugRun = true;
-    else
-        this->debugRun = false;
+    this->setDebug(arg == "on");
 }
 
 void protocol::UCI::setoption(std::string& args)
@@ -132,7 +131,7 @@ void protocol::UCI::setoption(std::string& args)
     //TODO: parse go and call corresponding engine function 
 }
 
-void protocol::UCI::ucinewgame(std::string&)
+void protocol::UCI::ucinewgame(std::string& /*unused*/)
 {
     this->waitForSearch();
     //TODO: clear engine position and reasoning
@@ -147,7 +146,7 @@ void protocol::UCI::position(std::string& args)
     this->waitForSearch();
     iss >> token;
     if (token == "startpos") {
-        this->engine.loadFen(engine::START_FEN);
+        this->getEngine().loadFen(engine::START_FEN);
         iss >> token; // "moves"
     } else if (token == "fen") {
         std::string fen;
@@ -155,16 +154,16 @@ void protocol::UCI::position(std::string& args)
             fen += token;
             fen += ' ';
         }
-        this->engine.loadFen(fen);
+        this->getEngine().loadFen(fen);
     } else {
         return;
     }
 
     while (iss >> token) {
-        const std::optional<engine::Move> move = parseUciMove(token, this->engine);
+        const std::optional<engine::Move> move = parseUciMove(token, this->getEngine());
         if (!move)
             return; // unknown or illegal move: keep the position reached so far
-        this->engine.makeMove(*move);
+        this->getEngine().makeMove(*move);
     }
 }
 
@@ -173,9 +172,9 @@ void protocol::UCI::go(std::string& args)
     const engine::SearchLimits limits = parseGo(args);
 
     this->waitForSearch();
-    this->engine.clearStop();
+    this->getEngine().clearStop();
     this->searchThread = std::jthread([this, limits] {
-        const std::string bestMove = this->engine.search(limits, sendInfo);
+        const std::string bestMove = this->getEngine().search(limits, sendInfo);
         send(bestMove.empty() ? "bestmove" : "bestmove " + bestMove);
     });
 }
@@ -183,22 +182,22 @@ void protocol::UCI::go(std::string& args)
 void protocol::UCI::stop(std::string& args)
 {
     (void)args;
-    this->engine.stop();
+    this->getEngine().stop();
 }
 
 void protocol::UCI::quit(std::string& args)
 {
     (void)args;
-    this->engine.stop();
+    this->getEngine().stop();
     this->waitForSearch();
-    this->running = false;
+    this->stopRunning();
 }
 
 void protocol::UCI::ponderhit(std::string& args)
 {
     (void)args;
     //TODO: call engine to get the best moved based on ponder 
-//  std::cout << "bestmove" << this->engine.getBestMovePonder();
+//  std::cout << "bestmove" << this->getEngine().getBestMovePonder();
 //  if (this->ponderEnabled) {
 //      std::cout << " ponder " << engine.getPonder();
 // }

@@ -10,6 +10,7 @@
 #include "engine/Types.hpp"
 #include "engine/moveGeneration/MoveGenerator.hpp"
 #include "engine/search/Search.hpp"
+#include "engine/search/SearchTypes.hpp"
 #include "engine/search/TimeManager.hpp"
 #include "utils/Logger.hpp"
 #include <algorithm>
@@ -40,7 +41,7 @@ std::string engine::Engine::search(const SearchLimits& limits, const InfoCallbac
     std::vector<Move> moves = this->getLegalMoves();
     const std::optional<search::TimeBudget> budget = search::computeBudget(limits, this->board.getSideToMove());
     const int maxDepth = std::clamp(limits.depth.value_or(MAX_DEPTH), 1, MAX_DEPTH);
-    search::SearchContext ctx{.eval = &this->eval, .stopRequested = &this->stopRequested, .deadline = std::nullopt, .maxNodes = limits.nodes,};
+    search::SearchContext ctx{.eval = &this->eval, .stopRequested = &this->stopRequested, .deadline = std::nullopt, .maxNodes = limits.nodes};
 
     if (budget && !limits.infinite)
         ctx.deadline = start + std::chrono::milliseconds(budget->hardMs);
@@ -65,7 +66,7 @@ std::string engine::Engine::search(const SearchLimits& limits, const InfoCallbac
         const std::int64_t elapsed = elapsedMs(start);
         logger.debug("  depth {}: {} ({}) nodes={} time={}ms", depth, moveToText(bestMove), bestScore, ctx.nodes, elapsed);
         if (onInfo)
-            onInfo(SearchInfo{.depth = depth, .score = bestScore, .mateIn = search::mateIn(bestScore), .nodes = ctx.nodes, .timeMs = elapsed, .bestMove = bestMove,});
+            onInfo(SearchInfo{.depth = depth, .score = bestScore, .mateIn = search::mateIn(bestScore), .nodes = ctx.nodes, .timeMs = elapsed, .bestMove = bestMove});
 
         if (limits.infinite)
             continue;

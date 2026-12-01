@@ -21,7 +21,7 @@ public:
     ~Evaluator() = default;
 
     // temporary function as long as i don't have a real evaluation function
-    [[nodiscard]] int evaluate(const engine::Bitboard& board) const {
+    [[nodiscard]] static int evaluate(const engine::Bitboard& board) {
         const engine::Color us = board.getSideToMove();
         int score = 0;
 

@@ -25,10 +25,15 @@ class AProtocol : public IProtocol {
         ~AProtocol() override = default;
 
         void run() final;
-
-    protected:
         void processLine(std::string& line) final;
 
+    protected:
+        engine::Engine& getEngine();
+        void registerCommand(const std::string& name, Handler handler);
+        void stopRunning();
+        void setDebug(bool enabled);
+
+    private:
         engine::Engine engine;
         std::unordered_map<std::string, Handler> protocolMap;
         bool running = true;

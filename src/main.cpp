@@ -9,6 +9,7 @@
 #include "protocol/ProtocolFactory.hpp"
 #include "constants.hpp"
 #include "utils/Logger.hpp"
+#include <exception>
 #include <iostream>
 #include <string>
 

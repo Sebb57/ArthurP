@@ -14,12 +14,12 @@ class ProtocolFactory {
         static std::unique_ptr<IProtocol> createProtocol(std::string& firstInput);
 
         class FactoryException : public std::exception {
-            protected:
-                std::string _msg;
+            private:
+                std::string msg;
             public:
-                explicit FactoryException(std::string msg) : _msg(std::move(msg)) {}
+                explicit FactoryException(std::string msg) : msg(std::move(msg)) {}
 
-                [[nodiscard]] const char* what() const noexcept override { return this->_msg.c_str(); }
+                [[nodiscard]] const char* what() const noexcept override { return this->msg.c_str(); }
         };
 
         class UnknownProtocol : public FactoryException {

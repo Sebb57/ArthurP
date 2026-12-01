@@ -12,15 +12,20 @@ class UCI final : public AProtocol {
         UCI();
         ~UCI() final;
 
+        UCI(const UCI&) = delete;
+        UCI& operator=(const UCI&) = delete;
+        UCI(UCI&&) = delete;
+        UCI& operator=(UCI&&) = delete;
+
     private:
-        void debug(std::string&);
-        void setoption(std::string&);
-        void ucinewgame(std::string&);
-        void position(std::string&);
-        void go(std::string&);
-        void stop(std::string&);
-        void quit(std::string&);
-        void ponderhit(std::string&);
+        void debug(std::string& /*arg*/);
+        static void setoption(std::string& /*args*/);
+        void ucinewgame(std::string& /*unused*/);
+        void position(std::string& /*args*/);
+        void go(std::string& /*args*/);
+        void stop(std::string& /*args*/);
+        void quit(std::string& /*args*/);
+        static void ponderhit(std::string& /*args*/);
 
         void waitForSearch();
 
