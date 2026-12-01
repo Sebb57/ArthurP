@@ -70,3 +70,7 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# personal and temporary tools
+tools/
+__pycache__/
