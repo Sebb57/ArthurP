@@ -118,18 +118,19 @@ inline constexpr int PIECE_COUNT = 13;
     switch (piece) {
         case WP:
         case BP:
-            return 1;
+            return 100;
         case WN:
         case BN:
+            return 320;
         case WB:
         case BB:
-            return 3;
+            return 330;
         case WR:
         case BR:
-            return 5;
+            return 500;
         case WQ:
         case BQ:
-            return 9;
+            return 900;
         default:
             return 0;
     }
