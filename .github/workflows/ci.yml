@@ -1,0 +1,85 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint (clang-tidy)
+    runs-on: ubuntu-24.04
+    container: archlinux:latest
+    steps:
+      - name: Install toolchain
+        run: pacman -Syu --noconfirm --needed clang cmake make gcc python git
+
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DARTHURP_ARCH=x86-64-v2
+
+      - name: clang-tidy
+        run: |
+          clang-tidy --version
+          run-clang-tidy -p build -quiet -warnings-as-errors='*' "$PWD/src/.*"
+
+  build-linux:
+    name: build (linux)
+    runs-on: ubuntu-24.04
+    env:
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DARTHURP_ARCH=x86-64-v2
+          cmake --build build -j
+
+      - name: UCI smoke test
+        run: |
+          out=$(printf 'uci\nisready\nposition startpos\ngo depth 4\n' | timeout 30 ./ArthurP)
+          echo "$out"
+          grep -q '^uciok' <<<"$out"
+          grep -q '^readyok' <<<"$out"
+          grep -q '^bestmove ' <<<"$out"
+
+  build-windows:
+    name: build (windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DARTHURP_ARCH=x86-64-v2
+          cmake --build build
+
+      - name: UCI smoke test
+        run: |
+          out=$(printf 'uci\nisready\nposition startpos\ngo depth 4\n' | timeout 30 ./ArthurP.exe)
+          echo "$out"
+          grep -q '^uciok' <<<"$out"
+          grep -q '^readyok' <<<"$out"
+          grep -q '^bestmove ' <<<"$out"

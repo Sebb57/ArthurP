@@ -9,6 +9,7 @@
 #ifndef LOGGER_HPP_
 #define LOGGER_HPP_
 
+#include <cstdint>
 #include <format>
 #include <fstream>
 #include <mutex>
@@ -21,7 +22,7 @@ namespace utils {
 
 class Logger {
     public:
-        enum class Level { DEBUG, INFO, WARN, ERROR, NONE };
+        enum class Level : std::uint8_t { DEBUG, INFO, WARN, ERROR, NONE };
 
         // process-wide default instance, logs nothing until a sink is set
         static Logger& get();
@@ -33,6 +34,8 @@ class Logger {
 
         Logger(const Logger&) = delete;
         Logger& operator=(const Logger&) = delete;
+        Logger(Logger&&) = delete;
+        Logger& operator=(Logger&&) = delete;
 
         // sinks: a file owned by the logger, or an external stream (must outlive the logger)
         void open(const std::string& path, bool append = false);

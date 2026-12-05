@@ -8,6 +8,7 @@
 
 #include "utils.hpp"
 #include <string>
+#include <string_view>
 #include <vector>
 
 std::vector<std::string> utils::Helpers::splitString(const std::string& input, std::string_view delimiters)
@@ -15,7 +16,7 @@ std::vector<std::string> utils::Helpers::splitString(const std::string& input, s
     std::vector<std::string> result;
     std::string token;
 
-    for (auto& letter : input) {
+    for (const auto& letter : input) {
         if (delimiters.find(letter) != std::string::npos) {
             result.push_back(token);
             token = "";

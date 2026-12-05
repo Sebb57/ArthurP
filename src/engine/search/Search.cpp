@@ -1,6 +1,9 @@
 #include "engine/search/Search.hpp"
+#include "engine/Bitboard.hpp"
+#include "engine/Types.hpp"
 #include "engine/moveGeneration/MoveGenerator.hpp"
 #include "engine/search/SearchTypes.hpp"
+#include "eval/Eval.hpp"
 #include <algorithm>
 #include <cstdlib>
 #include <optional>
@@ -17,7 +20,7 @@ int negamax(const engine::Bitboard& board, int depth, int alpha, int beta, int p
         return 0;
     ctx.nodes++;
     if (depth == 0)
-        return ctx.eval->evaluate(board);
+        return eval::Evaluator::evaluate(board);
 
     const std::vector<engine::Move> moves = engine::movegen::generateMoves(board);
     if (moves.empty())

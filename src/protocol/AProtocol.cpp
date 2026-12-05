@@ -7,13 +7,16 @@
 **/
 
 #include "protocol/AProtocol.hpp"
+#include "engine/Engine.hpp"
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <utility>
 
 void protocol::AProtocol::processLine(std::string& line)
 {
-    std::string command, args;
+    std::string command;
+    std::string args;
     std::istringstream iss(line);
 
     iss >> command;
@@ -24,7 +27,7 @@ void protocol::AProtocol::processLine(std::string& line)
     if (command.empty())
         return;
 
-    auto it = this->protocolMap.find(command);
+    auto const it = this->protocolMap.find(command);
     if (it != this->protocolMap.end())
         it->second(args);
     else 
@@ -39,4 +42,24 @@ void protocol::AProtocol::run()
     while (running && std::getline(std::cin, line)) {
         processLine(line);
     }
+}
+
+engine::Engine& protocol::AProtocol::getEngine()
+{
+    return this->engine;
+}
+
+void protocol::AProtocol::registerCommand(const std::string& name, Handler handler)
+{
+    this->protocolMap[name] = std::move(handler);
+}
+
+void protocol::AProtocol::stopRunning()
+{
+    this->running = false;
+}
+
+void protocol::AProtocol::setDebug(bool enabled)
+{
+    this->debugRun = enabled;
 }

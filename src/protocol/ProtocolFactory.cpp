@@ -1,4 +1,5 @@
 #include "protocol/ProtocolFactory.hpp"
+#include "protocol/IProtocol.hpp"
 #include "protocol/UCI.hpp"
 #include <memory>
 #include <string>

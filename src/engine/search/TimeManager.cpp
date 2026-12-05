@@ -1,4 +1,6 @@
 #include "engine/search/TimeManager.hpp"
+#include "engine/Types.hpp"
+#include "engine/search/SearchTypes.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <optional>
