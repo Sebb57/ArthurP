@@ -7,6 +7,7 @@
 **/
 
 #include "engine/Engine.hpp"
+#include "engine/Perft.hpp"
 #include "engine/Types.hpp"
 #include "engine/moveGeneration/MoveGenerator.hpp"
 #include "engine/search/Search.hpp"
@@ -32,6 +33,11 @@ std::int64_t elapsedMs(std::chrono::steady_clock::time_point start)
 std::vector<engine::Move> engine::Engine::getLegalMoves() const
 {
     return movegen::generateMoves(this->board);
+}
+
+std::vector<engine::PerftEntry> engine::Engine::divide(int depth) const
+{
+    return engine::divide(this->board, depth);
 }
 
 std::string engine::Engine::search(const SearchLimits& limits, const InfoCallback& onInfo) const

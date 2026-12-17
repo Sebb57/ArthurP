@@ -7,11 +7,14 @@
 **/
 
 #include "protocol/UCI.hpp"
+#include "engine/Bench.hpp"
 #include "engine/Engine.hpp"
+#include "engine/Perft.hpp"
 #include "engine/Types.hpp"
 #include "engine/search/SearchTypes.hpp"
 #include "protocol/AProtocol.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <mutex>
@@ -40,7 +43,9 @@ T readNumber(std::istringstream& iss)
     return value;
 }
 
-engine::SearchLimits parseGo(const std::string& args)
+} // namespace
+
+engine::SearchLimits protocol::parseGoArguments(const std::string& args)
 {
     engine::SearchLimits limits;
     std::string token;
@@ -71,6 +76,8 @@ engine::SearchLimits parseGo(const std::string& args)
     return limits;
 }
 
+namespace {
+
 void sendInfo(const engine::SearchInfo& info)
 {
     const std::string score = info.mateIn ? "mate " + std::to_string(*info.mateIn) : "cp " + std::to_string(info.score);
@@ -100,6 +107,7 @@ protocol::UCI::UCI()
     this->registerCommand("go", bindMember<UCI, &UCI::go>(this));
     this->registerCommand("stop", bindMember<UCI, &UCI::stop>(this));
     this->registerCommand("quit", bindMember<UCI, &UCI::quit>(this));
+    this->registerCommand("bench", bindMember<UCI, &UCI::bench>(this));
 
     this->registerCommand("isready", [](std::string&) { send("readyok"); });
 
@@ -167,9 +175,39 @@ void protocol::UCI::position(std::string& args)
     }
 }
 
+void protocol::UCI::perft(int depth)
+{
+    const auto start = std::chrono::steady_clock::now();
+    const std::vector<engine::PerftEntry> entries = this->getEngine().divide(std::max(depth, 1));
+    std::uint64_t total = 0;
+    std::string output;
+
+    for (const engine::PerftEntry& entry : entries) {
+        output += engine::moveToText(entry.move) + ": " + std::to_string(entry.nodes) + '\n';
+        total += entry.nodes;
+    }
+    const std::int64_t elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    const std::uint64_t nps = elapsed > 0 ? total * 1000 / static_cast<std::uint64_t>(elapsed) : 0;
+
+    output += "\nNodes searched: " + std::to_string(total) + '\n';
+    output += "Time (ms): " + std::to_string(elapsed) + '\n';
+    output += "Nodes/second: " + std::to_string(nps) + '\n';
+    send(output);
+}
+
 void protocol::UCI::go(std::string& args)
 {
-    const engine::SearchLimits limits = parseGo(args);
+    std::istringstream iss(args);
+    std::string first;
+
+    if (iss >> first && first == "perft") {
+        const int depth = readNumber<int>(iss);
+        this->waitForSearch();
+        this->perft(depth);
+        return;
+    }
+
+    const engine::SearchLimits limits = parseGoArguments(args);
 
     this->waitForSearch();
     this->getEngine().clearStop();
@@ -191,6 +229,16 @@ void protocol::UCI::quit(std::string& args)
     this->getEngine().stop();
     this->waitForSearch();
     this->stopRunning();
+}
+
+void protocol::UCI::bench(std::string& args)
+{
+    std::istringstream iss(args);
+    int depth = engine::bench::DEFAULT_DEPTH;
+
+    iss >> depth;
+    this->waitForSearch();
+    (void)engine::bench::run(std::max(depth, 1), std::cout);
 }
 
 void protocol::UCI::ponderhit(std::string& args)

@@ -10,6 +10,7 @@
 #define ENGINE_HPP_
 
 #include "engine/Bitboard.hpp"
+#include "engine/Perft.hpp"
 #include "engine/Types.hpp"
 #include "engine/search/SearchTypes.hpp"
 #include "eval/Eval.hpp"
@@ -29,6 +30,7 @@ class Engine {
         void loadFen(std::string_view fen) { this->board.loadFEN(fen); }
         void makeMove(const Move& move) { this->board.makeMove(move); }
         [[nodiscard]] std::vector<Move> getLegalMoves() const;
+        [[nodiscard]] std::vector<PerftEntry> divide(int depth) const;
     private:
         Bitboard board;
         eval::Evaluator eval;

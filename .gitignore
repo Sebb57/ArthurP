@@ -71,6 +71,13 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# personal and temporary tools
-tools/
+# tools/ is versioned, except the Elo estimator (kept local) and generated files
+tools/elo.sh
+tools/elo_test.py
+tools/ELO.md
+tools/.deps/
+tools/results/
 __pycache__/
+
+# test runs (tests/run.sh)
+tests/results/

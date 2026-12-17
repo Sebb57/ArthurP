@@ -9,6 +9,7 @@
 #include "engine/Bitboard.hpp"
 #include "engine/Types.hpp"
 #include <array>
+#include <cassert>
 #include <cctype>
 #include <cstdlib>
 #include <initializer_list>
@@ -129,6 +130,7 @@ void engine::Bitboard::makeMove(const Move& move)
         enPassantSquare = (move.from + move.to) / 2;
 
     sideToMove = ~sideToMove;
+    assert(isConsistent());
 }
 
 void engine::Bitboard::loadFEN(std::string_view fen)
@@ -168,6 +170,35 @@ void engine::Bitboard::loadFEN(std::string_view fen)
 
     if (enPassant.size() == 2 && isOnBoard(enPassant[0] - 'a', enPassant[1] - '1'))
         enPassantSquare = squareToBit(enPassant);
+    assert(isConsistent());
+}
+
+bool engine::Bitboard::isConsistent() const
+{
+    bitboardType seen = 0;
+
+    for (int p = WP; p <= BK; ++p) {
+        if ((seen & pieces[p]) != 0)
+            return false;
+        seen |= pieces[p];
+    }
+    if (pieces[EMPTY] != 0 || seen != occupied)
+        return false;
+    if ((colorPieces[WHITE] & colorPieces[BLACK]) != 0 || (colorPieces[WHITE] | colorPieces[BLACK]) != occupied)
+        return false;
+
+    for (Square sq = 0; sq < SQUARE_COUNT; ++sq) {
+        const Piece piece = board[sq];
+        const bool matches = piece == EMPTY ? !getBit(occupied, sq) : getBit(pieces[piece], sq) && getBit(colorPieces[pieceColor(piece)], sq);
+        if (!matches)
+            return false;
+    }
+
+    for (const Color color : {WHITE, BLACK})
+        for (const Castling& castling : CASTLINGS[color])
+            if ((castlingRights & castling.right) != 0 && (board[castling.kingFrom] != makePiece(color, KING) || board[castling.rookFrom] != makePiece(color, ROOK)))
+                return false;
+    return true;
 }
 
 void engine::Bitboard::printBoard() const

@@ -24,6 +24,8 @@ std::vector<std::string> utils::Helpers::splitString(const std::string& input, s
             token += letter;
         } 
     }
+    if (!input.empty())
+        result.push_back(token);
 
     return result;
 }

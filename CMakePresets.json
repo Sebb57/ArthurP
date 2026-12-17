@@ -1,0 +1,140 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-${presetName}",
+            "cacheVariables": {
+                "ARTHURP_OUTPUT_DIR": "${sourceDir}/build-${presetName}"
+            }
+        },
+        {
+            "name": "release",
+            "displayName": "Release (engine only)",
+            "inherits": "base",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+        },
+        {
+            "name": "test",
+            "displayName": "Release + every test suite",
+            "inherits": "base",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "ARTHURP_BUILD_TESTS": "ON" }
+        },
+        {
+            "name": "test-long",
+            "displayName": "Release + tests + long perft suite",
+            "inherits": "test",
+            "cacheVariables": { "ARTHURP_LONG_TESTS": "ON" }
+        },
+        {
+            "name": "debug",
+            "displayName": "Debug + tests (assertions on)",
+            "inherits": "base",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "ARTHURP_BUILD_TESTS": "ON" }
+        },
+        {
+            "name": "debug-sanitize",
+            "displayName": "Debug + AddressSanitizer + UndefinedBehaviorSanitizer",
+            "inherits": "debug",
+            "cacheVariables": { "ARTHURP_SANITIZE": "address,undefined" }
+        },
+        {
+            "name": "tsan",
+            "displayName": "Debug + ThreadSanitizer",
+            "inherits": "debug",
+            "cacheVariables": { "ARTHURP_SANITIZE": "thread", "ARTHURP_SYSTEM_GTEST": "OFF" }
+        },
+        {
+            "name": "coverage",
+            "displayName": "Debug + gcov instrumentation",
+            "inherits": "debug",
+            "cacheVariables": { "ARTHURP_COVERAGE": "ON" }
+        },
+        {
+            "name": "profile",
+            "displayName": "Release with frame pointers and debug info (perf)",
+            "inherits": "base",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "ARTHURP_PROFILING": "ON" }
+        },
+        {
+            "name": "bench",
+            "displayName": "Release + Google Benchmark micro-benchmarks",
+            "inherits": "base",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "ARTHURP_BUILD_BENCHMARKS": "ON", "ARTHURP_PROFILING": "ON" }
+        }
+    ],
+    "buildPresets": [
+        { "name": "release", "configurePreset": "release" },
+        { "name": "test", "configurePreset": "test" },
+        { "name": "test-long", "configurePreset": "test-long" },
+        { "name": "debug", "configurePreset": "debug" },
+        { "name": "debug-sanitize", "configurePreset": "debug-sanitize" },
+        { "name": "tsan", "configurePreset": "tsan" },
+        { "name": "coverage", "configurePreset": "coverage" },
+        { "name": "profile", "configurePreset": "profile" },
+        { "name": "bench", "configurePreset": "bench" }
+    ],
+    "testPresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "output": { "outputOnFailure": true },
+            "execution": { "noTestsAction": "error", "jobs": 8 }
+        },
+        {
+            "name": "test",
+            "displayName": "unit + perft + uci + integration",
+            "inherits": "base",
+            "configurePreset": "test"
+        },
+        {
+            "name": "unit",
+            "inherits": "base",
+            "configurePreset": "test",
+            "filter": { "include": { "label": "unit" } }
+        },
+        {
+            "name": "perft",
+            "inherits": "base",
+            "configurePreset": "test",
+            "filter": { "include": { "label": "perft" } }
+        },
+        {
+            "name": "uci",
+            "inherits": "base",
+            "configurePreset": "test",
+            "filter": { "include": { "label": "uci|integration" } }
+        },
+        {
+            "name": "test-long",
+            "displayName": "everything, long perft included",
+            "inherits": "base",
+            "configurePreset": "test-long"
+        },
+        { "name": "debug", "inherits": "base", "configurePreset": "debug" },
+        { "name": "debug-sanitize", "inherits": "base", "configurePreset": "debug-sanitize" },
+        { "name": "tsan", "inherits": "base", "configurePreset": "tsan" },
+        { "name": "coverage", "inherits": "base", "configurePreset": "coverage" }
+    ],
+    "workflowPresets": [
+        {
+            "name": "test",
+            "steps": [
+                { "type": "configure", "name": "test" },
+                { "type": "build", "name": "test" },
+                { "type": "test", "name": "test" }
+            ]
+        },
+        {
+            "name": "debug-sanitize",
+            "steps": [
+                { "type": "configure", "name": "debug-sanitize" },
+                { "type": "build", "name": "debug-sanitize" },
+                { "type": "test", "name": "debug-sanitize" }
+            ]
+        }
+    ]
+}

@@ -36,6 +36,8 @@ class Bitboard {
         [[nodiscard]] CastlingRights getCastlingRights() const { return castlingRights; }
         [[nodiscard]] Square getEnPassantSquare() const { return enPassantSquare; }
 
+        [[nodiscard]] bool isConsistent() const;
+
     private:
         void clear();
         void putPiece(Piece piece, Square sq);
